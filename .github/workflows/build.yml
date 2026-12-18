@@ -21,10 +21,14 @@ jobs:
           ditto -c -k --keepParent AU/Poly78.component $GITHUB_WORKSPACE/Poly78-mac-AU.zip
           ditto -c -k --keepParent VST3/Poly78.vst3 $GITHUB_WORKSPACE/Poly78-mac-VST3.zip
           ditto -c -k --keepParent Standalone/Poly78.app $GITHUB_WORKSPACE/Poly78-mac-Standalone.zip
+      - name: Build .pkg installer
+        run: ./installer/make-pkg.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Poly78-mac
-          path: Poly78-mac-*.zip
+          path: |
+            Poly78-mac-*.zip
+            Poly78-macOS-Installer.pkg
 
   windows:
     runs-on: windows-latest
@@ -39,10 +43,18 @@ jobs:
         run: |
           Compress-Archive -Path build/Poly78_artefacts/Release/VST3/Poly78.vst3 -DestinationPath Poly78-win-VST3.zip
           Compress-Archive -Path build/Poly78_artefacts/Release/Standalone/Poly78.exe -DestinationPath Poly78-win-Standalone.zip
+      - name: Build Setup.exe (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc installer\setup.iss
       - uses: actions/upload-artifact@v4
         with:
           name: Poly78-windows
-          path: Poly78-win-*.zip
+          path: |
+            Poly78-win-*.zip
+            Poly78-Windows-Setup.exe
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -56,4 +68,7 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          files: '*.zip'
+          files: |
+            *.zip
+            *.pkg
+            *.exe
